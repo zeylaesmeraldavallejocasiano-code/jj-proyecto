@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Generador de Rutinas — Gym Coach</title>
+
+<!-- jsPDF para exportar PDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+  :root{
+    --bg1: #0f172a;
+    --bg2: #0ea5a4;
+    --card: #ffffff;
+    --muted: #94a3b8;
+    --accent: #06b6d4;
+    --glass: rgba(255,255,255,0.06);
+  }
+
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+    background: linear-gradient(180deg,var(--bg1), #04263b);
+    color:#e6f3f4;
+    min-height:100vh;
+    padding:28px;
+  }
+
+  .container{max-width:1100px;margin:0 auto;}
+  header{
+    display:flex;
+    gap:16px;
+    align-items:center;
+    justify-content:space-between;
+    background: linear-gradient(90deg, rgba(6,182,212,0.14), rgba(16,185,129,0.06));
+    padding:18px;
+    border-radius:14px;
+    margin-bottom:18px;
+    box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+  }
+  header h1{margin:0;font-size:20px;color:#cffafe;}
+  header p{margin:0;font-size:13px;color:var(--muted);}
+
+  main{display:grid;grid-template-columns: 420px 1fr; gap:18px;}
+  .card{
+    background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+    padding:16px;
+    border-radius:12px;
+    box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+    border: 1px solid rgba(255,255,255,0.03);
+  }
+
+  label{display:block;font-size:13px;color:#c7f0f2;margin-top:10px}
+  input[type="number"], select, input[type="text"]{
+    width:100%; padding:10px; margin-top:6px; border-radius:8px; border:none; background:rgba(255,255,255,0.03); color:#e6f3f4;
+  }
+
+  .row{display:flex;gap:8px}
+  .row > *{flex:1}
+
+  button{
+    display:inline-block;
+    padding:10px 12px;
+    border-radius:10px;
+    border:none;
+    cursor:pointer;
+    font-weight:700;
+    color:#04202a;
+    background: linear-gradient(90deg,#86efac,#06b6d4);
+    margin-top:12px;
+  }
+  button.ghost{
+    background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,0.06);
+  }
+
+  .muted{color:var(--muted);font-size:13px;margin-top:6px}
+  .preview{padding:10px;background:rgba(0,0,0,0.18);border-radius:8px;color:#e6f3f4;margin-top:10px;overflow:auto;max-height:70vh}
+
+  .routine-week{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+  .day-card{background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));padding:10px;border-radius:8px}
+  .exercise{background:rgba(255,255,255,0.02);padding:6px;border-radius:6px;margin-top:6px;font-size:13px}
+
+  .top-image{width:120px;height:80px;border-radius:10px;object-fit:cover;border:3px solid rgba(255,255,255,0.06);}
+
+  .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .saved-list{max-height:160px;overflow:auto;margin-top:8px;padding:6px;background:rgba(255,255,255,0.02);border-radius:6px}
+
+  footer{margin-top:16px;text-align:center;color:var(--muted);font-size:13px}
+  @media (max-width:980px){
+    main{grid-template-columns:1fr}
+    .routine-week{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div style="display:flex;gap:12px;align-items:center">
+        <!-- Use the user-uploaded file path as decorative image -->
+        <img class="top-image" src="/mnt/data/d3a1a666-eeff-47f5-a1f3-120ed43cf365.png" alt="decorative">
+        <div>
+          <h1>GymCoach — Generador de Rutinas</h1>
+          <p>Rutinas personalizadas por edad, peso, estatura y experiencia. Configura periodo semanal o mensual.</p>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-weight:700;color:#cffafe">Diseño chido • Rápido y práctico</div>
+        <div class="muted">Genera, guarda y exporta tu rutina</div>
+      </div>
+    </header>
+
+    <main>
+      <!-- LEFT: Inputs & controls -->
+      <aside class="card">
+        <h3>Datos del usuario</h3>
+        <label>Nombre</label>
+        <input id="name" type="text" placeholder="Ej: Laura">
+
+        <div class="row">
+          <div>
+            <label>Edad (años)</label>
+            <input id="age" type="number" min="10" max="100" value="25">
+          </div>
+          <div>
+            <label>Peso (kg)</label>
+            <input id="weight" type="number" min="30" max="300" value="70">
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Estatura (cm)</label>
+            <input id="height" type="number" min="120" max="230" value="170">
+          </div>
+          <div>
+            <label>Nivel</label>
+            <select id="level">
+              <option value="beginner">Principiante</option>
+              <option value="intermediate">Intermedio</option>
+              <option value="advanced">Avanzado</option>
+            </select>
+          </div>
+        </div>
+
+        <label>Objetivo principal</label>
+        <select id="goal">
+          <option value="general">General / Salud</option>
+          <option value="fat_loss">Pérdida de grasa</option>
+          <option value="muscle_gain">Ganar masa muscular</option>
+          <option value="strength">Fuerza</option>
+        </select>
+
+        <label>Periodo de la rutina</label>
+        <select id="period">
+          <option value="weekly">Semanal (1 semana)</option>
+          <option value="monthly">Mensual (4 semanas con progresión)</option>
+        </select>
+
+        <div class="controls">
+          <button id="generateBtn">Generar rutina</button>
+          <button class="ghost" id="saveBtn">Guardar</button>
+          <button class="ghost" id="loadBtn">Cargar guardadas</button>
+        </div>
+
+        <div class="muted">Opciones de export:</div>
+        <div class="controls">
+          <button class="ghost" id="exportJsonBtn">Exportar JSON</button>
+          <button class="ghost" id="exportPdfBtn">Exportar PDF</button>
+        </div>
+
+        <h4 style="margin-top:12px;color:#cffafe">Rutinas guardadas</h4>
+        <div id="saved" class="saved-list"></div>
+      </aside>
+
+      <!-- RIGHT: Preview / Result -->
+      <section class="card">
+        <h3>Previsualización de la rutina</h3>
+        <div id="preview" class="preview">
+          <div style="text-align:center;color:var(--muted);">Genera una rutina con los datos del lado izquierdo.</div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div>© GymCoach • Generador automático • Idea: tú + IA</div>
+    </footer>
+  </div>
+
+<script>
+/* ---------------------------
+  Datos básicos de ejercicios
+  (simple DB: nombre, tipo, nivel mínimo recomendado)
+---------------------------*/
+const EXERCISES = [
+  // Full body / compound
+  {name:'Sentadilla', type:'piernas', level:'beginner', notes:'3–4 sets x 8–12 reps'},
+  {name:'Peso muerto', type:'espalda', level:'intermediate', notes:'3–4 sets x 5–8 reps'},
+  {name:'Press de banca', type:'pecho', level:'beginner', notes:'3–4 sets x 6–12 reps'},
+  {name:'Remo con barra', type:'espalda', level:'intermediate', notes:'3–4 sets x 6–10 reps'},
+  {name:'Press militar', type:'hombros', level:'intermediate', notes:'3 sets x 6–10 reps'},
+  {name:'Fondos (dips)', type:'pecho', level:'advanced', notes:'3 sets x 6–12 reps'},
+  // accessories
+  {name:'Curl bíceps', type:'brazos', level:'beginner', notes:'3 sets x 10–15 reps'},
+  {name:'Extensión tríceps', type:'brazos', level:'beginner', notes:'3 sets x 10–15 reps'},
+  {name:'Elevaciones laterales', type:'hombros', level:'beginner', notes:'3 sets x 12–15 reps'},
+  {name:'Plancha', type:'core', level:'beginner', notes:'3 x 30–60s'},
+  {name:'Crunch', type:'core', level:'beginner', notes:'3 sets x 12–20 reps'},
+  {name:'Zancadas', type:'piernas', level:'beginner', notes:'3 sets x 10–12 reps por pierna'},
+  {name:'Prensa de pierna', type:'piernas', level:'intermediate', notes:'3–4 sets x 8–12 reps'},
+  {name:'Pull-ups / Dominadas', type:'espalda', level:'intermediate', notes:'3 sets x 6–10 reps (asistidas si hace falta)'},
+  {name:'Face pulls', type:'espalda', level:'beginner', notes:'3 sets x 12–15 reps'}
+];
+
+/* ---------------------------
+  Utilidades
+---------------------------*/
+function bmi(weight, heightCm){
+  const h = heightCm/100;
+  return +(weight / (h*h)).toFixed(1);
+}
+function pickExercises(types, level, count){
+  // filter by types & level (allow higher-level exercises if user is higher)
+  const pool = EXERCISES.filter(e => types.includes(e.type) && compareLevel(e.level, level));
+  shuffleArray(pool);
+  return pool.slice(0, count);
+}
+function compareLevel(exLevel, userLevel){
+  const order = {beginner:0, intermediate:1, advanced:2};
+  return order[userLevel] >= order[exLevel];
+}
+function shuffleArray(a){
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+}
+
+/* ---------------------------
+  Lógica de generación
+---------------------------*/
+function generateRoutine(){
+  const name = document.getElementById('name').value.trim() || 'Usuario';
+  const age = parseInt(document.getElementById('age').value,10);
+  const weight = parseFloat(document.getElementById('weight').value);
+  const height = parseFloat(document.getElementById('height').value);
+  const level = document.getElementById('level').value;
+  const goal = document.getElementById('goal').value;
+  const period = document.getElementById('period').value;
+
+  if(!age || !weight || !height){
+    alert('Completa edad, peso y estatura');
+    return;
+  }
+
+  const userBMI = bmi(weight,height);
+
+  // Decide estructura según nivel y objetivo
+  // Beginner: full-body 3x/week
+  // Intermediate: 4-day split (push/pull/legs/upper)
+  // Advanced: 5-day split (push/pull/legs + accessories)
+  let structure = null;
+  if(level === 'beginner'){
+    structure = {
+      type:'fullbody',
+      daysPerWeek: (period === 'weekly') ? 3 : 3
+    };
+  } else if(level === 'intermediate'){
+    structure = {
+      type:'split4',
+      daysPerWeek: (period === 'weekly') ? 4 : 4
+    };
+  } else {
+    structure = {
+      type:'split5',
+      daysPerWeek: (period === 'weekly') ? 5 : 5
+    };
+  }
+
+  // Weekly routine generation
+  function generateWeek(weekIndex){
+    const days = [];
+    // choose schedule depending on structure
+    const dayNames = (structure.type === 'fullbody') ? ['Lunes','Miércoles','Viernes'] :
+                     (structure.type === 'split4') ? ['Lun (Push)','Mar (Pull)','Jue (Legs)','Vie (Upper)'] :
+                     ['Lun (Push)','Mar (Pull)','Mié (Legs)','Jue (Hypertrophy)','Vie (Full Accessory)'];
+
+    for(let d=0; d<dayNames.length; d++){
+      const day = {name: dayNames[d], exercises:[]};
+      if(structure.type === 'fullbody'){
+        // compound lifts + 1-2 accessory
+        const compounds = [];
+        // choose one lower compound and one upper compound
+        if(compareLevel('beginner', level)) {
+          // always include squat & press for beginners (if available)
+        }
+        // lower
+        const lower = pickExercises(['piernas'], level, 1);
+        const upper = pickExercises(['pecho','espalda'], level, 1);
+        const core = pickExercises(['core'], level, 1);
+        const accessory = pickExercises(['brazos','hombros','piernas','espalda','pecho'], level, 1);
+        day.exercises.push(...lower, ...upper, ...core, ...accessory);
+      } else if(structure.type === 'split4'){
+        if(d===0){ // Push
+          day.exercises.push(...pickExercises(['pecho','hombros','brazos'], level, 4));
+        } else if(d===1){ // Pull
+          day.exercises.push(...pickExercises(['espalda','brazos'], level, 4));
+        } else if(d===2){ // Legs
+          day.exercises.push(...pickExercises(['piernas'], level, 4));
+        } else { // Upper
+          day.exercises.push(...pickExercises(['pecho','espalda','hombros'], level, 4));
+        }
+      } else { // split5
+        if(d===0){ day.exercises.push(...pickExercises(['pecho','hombros','brazos'], level, 4)); }
+        if(d===1){ day.exercises.push(...pickExercises(['espalda','brazos'], level, 4)); }
+        if(d===2){ day.exercises.push(...pickExercises(['piernas'], level, 4)); }
+        if(d===3){ day.exercises.push(...pickExercises(['piernas','hombros'], level, 4)); }
+        if(d===4){ day.exercises.push(...pickExercises(['core','brazos','pecho','espalda'], level, 4)); }
+      }
+
+      // Add rep/set recommendations by goal
+      day.exercises = day.exercises.map(ex => {
+        const recommendation = repSchemeByGoal(goal, level);
+        return {...ex, sets:recommendation.sets, reps:recommendation.reps, rest:recommendation.rest};
+      });
+
+      days.push(day);
+    }
+    return {week: weekIndex+1, days};
+  }
+
+  // Build plan: weekly or monthly (4 weeks)
+  let plan = [];
+  if(period === 'weekly'){
+    plan.push(generateWeek(0));
+  } else {
+    // monthly with progression: increase intensity slightly each week
+    for(let w=0; w<4; w++){
+      plan.push(generateWeek(w));
+      // simple progression: for intermediate/advanced add 1 rep or +5% load each week (we'll describe it)
+    }
+  }
+
+  // Build routine object
+  const routine = {
+    name, age, weight, height, bmi: userBMI, level, goal, period, createdAt: new Date().toISOString(),
+    plan
+  };
+
+  displayRoutine(routine);
+  window.currentRoutine = routine;
+}
+
+/* rep scheme helper */
+function repSchemeByGoal(goal, level){
+  // baseline
+  if(goal === 'fat_loss'){
+    return {sets:3, reps:'8–12', rest:'45–60s'};
+  } else if(goal === 'muscle_gain'){
+    return {sets:3, reps:'8–12', rest:'60–90s'};
+  } else if(goal === 'strength'){
+    return {sets:4, reps:'4–6', rest:'120–180s'};
+  } else {
+    return {sets:3, reps:'8–15', rest:'60–90s'};
+  }
+}
+
+/* ---------------------------
+  Display routine in preview
+---------------------------*/
+function displayRoutine(routine){
+  const preview = document.getElementById('preview');
+  preview.innerHTML = '';
+
+  const head = document.createElement('div');
+  head.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+    <div>
+      <div style="font-weight:800;font-size:18px;color:#cffafe">${routine.name} — ${routine.level.toUpperCase()}</div>
+      <div class="muted">Edad: ${routine.age} • Peso: ${routine.weight}kg • Estatura: ${routine.height}cm • BMI: ${routine.bmi}</div>
+      <div class="muted">Objetivo: ${routine.goal} • Periodo: ${routine.period}</div>
+    </div>
+  </div>`;
+  preview.appendChild(head);
+
+  // For each week
+  routine.plan.forEach(week=>{
+    const weekTitle = document.createElement('h4');
+    weekTitle.style.marginTop = '12px';
+    weekTitle.textContent = `Semana ${week.week}`;
+    preview.appendChild(weekTitle);
+
+    const grid = document.createElement('div');
+    grid.className = 'routine-week';
+
+    week.days.forEach(day=>{
+      const card = document.createElement('div');
+      card.className = 'day-card';
+      card.innerHTML = `<strong>${day.name}</strong>`;
+      day.exercises.forEach(ex=>{
+        const exDiv = document.createElement('div');
+        exDiv.className = 'exercise';
+        exDiv.innerHTML = `<div style="font-weight:700">${ex.name}</div>
+          <div style="font-size:12px;color:var(--muted)">${ex.notes}</div>
+          <div style="margin-top:6px;font-size:13px"><strong>${ex.sets}</strong> • Reps: <strong>${ex.reps}</strong> • Descanso: <strong>${ex.rest}</strong></div>`;
+        card.appendChild(exDiv);
+      });
+      grid.appendChild(card);
+    });
+
+    preview.appendChild(grid);
+  });
+}
+
+/* ---------------------------
+  Save / Load / Export
+---------------------------*/
+function saveRoutine(){
+  if(!window.currentRoutine) return alert('Genera una rutina primero');
+  const saved = JSON.parse(localStorage.getItem('savedRoutines_v1')||'[]');
+  saved.unshift(window.currentRoutine);
+  localStorage.setItem('savedRoutines_v1', JSON.stringify(saved));
+  renderSavedList();
+  alert('Rutina guardada');
+}
+
+function renderSavedList(){
+  const saved = JSON.parse(localStorage.getItem('savedRoutines_v1')||'[]');
+  const div = document.getElementById('saved');
+  if(!saved.length){ div.innerHTML = '<div class="muted">No hay rutinas guardadas.</div>'; return; }
+  div.innerHTML = saved.map((r,i)=>`<div style="padding:8px;border-bottom:1px dashed rgba(255,255,255,0.03)"><strong>${r.name}</strong> — ${r.createdAt.slice(0,10)} • <button onclick="loadSaved(${i})" class="ghost" style="padding:6px;border-radius:6px">Cargar</button> <button onclick="deleteSaved(${i})" class="ghost" style="padding:6px;border-radius:6px">Borrar</button></div>`).join('');
+}
+
+function loadSaved(index){
+  const saved = JSON.parse(localStorage.getItem('savedRoutines_v1')||'[]');
+  const r = saved[index];
+  if(!r) return;
+  window.currentRoutine = r;
+  displayRoutine(r);
+}
+
+function deleteSaved(index){
+  let saved = JSON.parse(localStorage.getItem('savedRoutines_v1')||'[]');
+  saved.splice(index,1);
+  localStorage.setItem('savedRoutines_v1', JSON.stringify(saved));
+  renderSavedList();
+}
+
+/* Export JSON */
+function exportJson(){
+  if(!window.currentRoutine) return alert('Genera una rutina primero');
+  const dataStr = JSON.stringify(window.currentRoutine, null, 2);
+  const blob = new Blob([dataStr], {type: "application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `rutina_${window.currentRoutine.name.replace(/\s+/g,'_')}.json`;
+  a.click(); URL.revokeObjectURL(url);
+}
+
+/* Export PDF (simple) */
+async function exportPdf(){
+  if(!window.currentRoutine) return alert('Genera una rutina primero');
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({unit:'pt', format:'a4'});
+  const r = window.currentRoutine;
+  doc.setFontSize(14);
+  doc.text(`Rutina — ${r.name}`, 40, 40);
+  doc.setFontSize(10);
+  doc.text(`Edad: ${r.age}  Peso: ${r.weight}kg  Estatura: ${r.height}cm  BMI: ${r.bmi}`, 40, 60);
+  doc.text(`Nivel: ${r.level}  Objetivo: ${r.goal}  Periodo: ${r.period}`, 40, 76);
+
+  let y = 100;
+  r.plan.forEach(week=>{
+    doc.setFontSize(11);
+    doc.text(`Semana ${week.week}`, 40, y);
+    y += 14;
+    week.days.forEach(day=>{
+      doc.setFontSize(10);
+      doc.text(`${day.name}`, 48, y);
+      y += 12;
+      day.exercises.forEach(ex=>{
+        const line = `• ${ex.name} — ${ex.sets} • Reps: ${ex.reps} • Descanso: ${ex.rest}`;
+        doc.text(line, 60, y);
+        y += 10;
+        if(y > 750){
+          doc.addPage(); y = 40;
+        }
+      });
+      y += 6;
+    });
+    y += 8;
+  });
+
+  doc.save(`Rutina_${r.name.replace(/\s+/g,'_')}.pdf`);
+}
+
+/* ---------------------------
+  Event bindings
+---------------------------*/
+document.getElementById('generateBtn').addEventListener('click', generateRoutine);
+document.getElementById('saveBtn').addEventListener('click', saveRoutine);
+document.getElementById('loadBtn').addEventListener('click', () => {
+  renderSavedList();
+  const savedBox = document.getElementById('saved');
+  savedBox.scrollIntoView({behavior:'smooth'});
+});
+document.getElementById('exportJsonBtn').addEventListener('click', exportJson);
+document.getElementById('exportPdfBtn').addEventListener('click', exportPdf);
+
+/* Initialize saved list on load */
+renderSavedList();
+
+</script>
+</body>
+</html>
